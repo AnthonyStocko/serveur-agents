@@ -51,7 +51,7 @@ docker compose ps
 
 echo "== Mise à jour automatique (toutes les 5 minutes)"
 ligne="*/5 * * * * $(pwd)/mettre-a-jour.sh >> $(pwd)/mise-a-jour.log 2>&1"
-( crontab -l 2>/dev/null | grep -v "mettre-a-jour.sh" ; echo "$ligne" ) | crontab -
+{ crontab -l 2>/dev/null | grep -v "mettre-a-jour.sh" || true; echo "$ligne"; } | crontab -
 echo "  ok"
 
 echo
