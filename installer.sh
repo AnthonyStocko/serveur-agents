@@ -17,11 +17,14 @@ for d in $DEPOTS; do
 done
 
 echo "== Dossiers de données (donnees/)"
+# Les conteneurs tournent avec l'utilisateur « app » (uid 1000), comme u2 sur ce serveur. Un dossier
+# créé par Docker (au nom de root) avant cette installation est d'abord rendu à uid 1000.
+if [ -d donnees ] && [ -n "$(find donnees ! -uid 1000 -print -quit 2>/dev/null)" ]; then
+  sudo chown -R 1000:1000 donnees
+fi
 mkdir -p donnees/agent-manager donnees/agent-emploi donnees/agent-perso donnees/etat \
          donnees/demandes/entrantes donnees/demandes/traitees
-# Les conteneurs tournent avec l'utilisateur « app » (uid 1000), comme u2 sur ce serveur. Un dossier
-# créé par Docker (au nom de root) avant cette installation est rendu à uid 1000.
-if [ "$(id -u)" != "1000" ] || [ -n "$(find donnees ! -uid 1000 -print -quit)" ]; then
+if [ "$(id -u)" != "1000" ]; then
   sudo chown -R 1000:1000 donnees
 fi
 
