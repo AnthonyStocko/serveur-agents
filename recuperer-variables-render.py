@@ -80,13 +80,19 @@ def main():
     services = tout("/services", cle, "service")
     trouves = {}
     for agent in ("agent-manager", "agent-emploi", "agent-perso"):
-        candidats = [s for s in services if s["name"] == agent] or \
-                    [s for s in services if s["name"].startswith(agent)]
+        candidats = [s for s in services if s["name"].startswith(agent)]
         if not candidats:
             print(f"! Aucun service Render nommé {agent}* : env/{agent}.env à remplir à la main")
             continue
-        s = candidats[0]
-        variables = {v["key"]: v["value"] for v in tout(f"/services/{s['id']}/env-vars", cle, "envVar")}
+        # Plusieurs services possibles (ex. agent-perso et agent-perso-1) : celui qui a le plus de variables
+        meilleur = None
+        for s in candidats:
+            variables = {v["key"]: v["value"] for v in tout(f"/services/{s['id']}/env-vars", cle, "envVar")}
+            if len(candidats) > 1:
+                print(f"  candidat « {s['name']} » : {len(variables)} variables")
+            if meilleur is None or len(variables) > len(meilleur[1]):
+                meilleur = (s, variables)
+        s, variables = meilleur
         trouves[agent] = {k: v for k, v in variables.items() if k not in IGNOREES}
         print(f"{agent} <- service Render « {s['name']} » ({len(trouves[agent])} variables)")
 
