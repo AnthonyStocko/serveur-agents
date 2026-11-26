@@ -27,6 +27,10 @@ services:
       TZ: Europe/Paris
     volumes:
       - ./donnees/agent-manager:/data
+      # Agent devops (bibliothèque de l'agent chef) : état des déploiements en lecture seule, et dépôt des
+      # demandes de variables, appliquées par appliquer-demandes.py après ta confirmation
+      - ./donnees/etat:/etat:ro
+      - ./donnees/demandes/entrantes:/demandes
     ports:
       - "127.0.0.1:8770:8770"
     healthcheck:
@@ -77,14 +81,16 @@ services:
       timeout: 6s
       retries: 3
 
-  # Agent devops en serveur autonome (lecture seule, GET, protégé par HUB_TOKEN). L'agent chef continue
-  # d'utiliser sa bibliothèque pour les deux écritures autorisées, avec confirmation.
+  # Agent devops en serveur autonome (lecture seule, GET, protégé par HUB_TOKEN). L'agent chef utilise sa
+  # bibliothèque pour les deux écritures autorisées, avec confirmation. Aucun accès à Docker.
   agent-devops:
     <<: *commun
     build: ./src/agent-devops-perso
     env_file: env/agent-devops.env
     environment:
       PORT: "8796"
+    volumes:
+      - ./donnees/etat:/etat:ro
     ports:
       - "127.0.0.1:8796:8796"
 

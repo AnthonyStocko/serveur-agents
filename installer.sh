@@ -17,9 +17,11 @@ for d in $DEPOTS; do
 done
 
 echo "== Dossiers de données (donnees/)"
-mkdir -p donnees/agent-manager donnees/agent-emploi donnees/agent-perso
-# Les conteneurs tournent avec l'utilisateur « app » (uid 1000), comme u2 sur ce serveur
-if [ "$(id -u)" != "1000" ]; then
+mkdir -p donnees/agent-manager donnees/agent-emploi donnees/agent-perso donnees/etat \
+         donnees/demandes/entrantes donnees/demandes/traitees
+# Les conteneurs tournent avec l'utilisateur « app » (uid 1000), comme u2 sur ce serveur. Un dossier
+# créé par Docker (au nom de root) avant cette installation est rendu à uid 1000.
+if [ "$(id -u)" != "1000" ] || [ -n "$(find donnees ! -uid 1000 -print -quit)" ]; then
   sudo chown -R 1000:1000 donnees
 fi
 
@@ -49,9 +51,16 @@ echo "== Construction et démarrage"
 docker compose up -d --build
 docker compose ps
 
-echo "== Mise à jour automatique (toutes les 5 minutes)"
-ligne="*/5 * * * * $(pwd)/mettre-a-jour.sh >> $(pwd)/mise-a-jour.log 2>&1"
-{ crontab -l 2>/dev/null | grep -v "mettre-a-jour.sh" || true; echo "$ligne"; } | crontab -
+echo "== État des déploiements (lu par l'agent devops)"
+for paire in agent-manager:agent-manager agent-emploi:agent-emploi agent-perso:agent-perso \
+             agent-devops-perso:agent-devops; do
+  python3 etat.py tentative "${paire##*:}" "$(git -C "src/${paire%%:*}" rev-parse HEAD)" reussi
+done
+python3 etat.py ecrire
+echo "  ok"
+
+echo "== Tâches planifiées de u2 (mise à jour toutes les 5 minutes, demandes de variables chaque minute)"
+./installer-crontab.sh
 echo "  ok"
 
 echo

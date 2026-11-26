@@ -23,8 +23,9 @@ Restent hors de ce serveur : **agent-dev** (GitHub Actions), **l'agent Instagram
 - **Pas d'ouverture sur Internet** : les ports écoutent sur `127.0.0.1`, l'accès distant passe par
   Tailscale. `APP_PASSWORD` reste obligatoire pour chaque agent (`installer.sh` le vérifie).
 - **Déploiement automatique** : `mettre-a-jour.sh` (toutes les 5 minutes) récupère les nouveaux commits
-  de `main` et reconstruit les agents modifiés, comme le faisait Render. Les fusions automatiques
-  d'agent-dev arrivent donc en production en quelques minutes.
+  de `main` et reconstruit les agents modifiés, un par un, comme le faisait Render. Les fusions
+  automatiques d'agent-dev arrivent donc en production en quelques minutes. Une construction ratée laisse
+  l'ancienne version en service.
 - **Tâches planifiées** : le conteneur `cron` appelle `/cron/matin` (agent chef, agent perso) et
   `/cron/actions` (agent chef) à l'heure de Paris, à la place des workflows GitHub Actions, qui ne
   peuvent pas joindre un serveur privé.
@@ -66,6 +67,20 @@ Pour `tailscale-serve.sh`, active d'abord dans la console Tailscale, onglet **DN
    workflows `matin.yml` et `surveillance-actions.yml` d'agent-manager et `matin.yml` d'agent-perso
    (onglet Actions > workflow > « … » > Disable workflow). Garder `sauvegarde.yml`.
 
+## Agent devops
+
+L'agent devops n'a **aucun accès à Docker ni à `env/`**. Le serveur lui ouvre deux dossiers :
+
+| Dossier du serveur | Monté dans | Rôle |
+|---|---|---|
+| `donnees/etat/` | agent chef et agent devops, **lecture seule** | `deploiements.json` : commit en service, dernière mise à jour (réussie, en cours, en échec) et santé de chaque conteneur ; réécrit par `etat.py` à chaque passage de `mettre-a-jour.sh` |
+| `donnees/demandes/entrantes/` | agent chef seulement | demandes de variables déposées par l'agent devops après ton « oui » |
+
+`appliquer-demandes.py` (chaque minute) refait toutes les vérifications de l'agent devops (agent autorisé,
+jamais un secret ni une variable réservée, valeur d'une ligne), écrit la variable dans `env/<agent>.env`,
+redémarre ce seul agent et range la demande dans `donnees/demandes/traitees/` avec son résultat (sans la
+valeur). Journal : `demandes.log`.
+
 ## Au quotidien
 
 ```bash
@@ -74,6 +89,8 @@ docker compose ps                    # état des agents
 docker compose logs -f agent-perso   # journaux d'un agent
 docker compose restart agent-manager # redémarrer un agent (nom du service)
 tail -f mise-a-jour.log              # mises à jour automatiques
+tail demandes.log                    # variables appliquées à la demande de l'agent devops
+cat donnees/etat/deploiements.json   # état vu par l'agent devops
 docker compose logs cron             # tâches planifiées
 ```
 
@@ -81,8 +98,5 @@ Modifier un secret : éditer `env/<agent>.env`, puis `docker compose up -d <serv
 
 ## Reste à faire
 
-- **Agent devops** : il surveille encore les déploiements **Render** (`RENDER_API_KEY`). Après la
-  bascule, il faudra lui apprendre à suivre les conteneurs de ce serveur et à régler les variables dans
-  `env/` plutôt que sur Render (changement de cadrage, dans son `CLAUDE.md`).
 - **Sauvegarde des données locales** (`donnees/`) : la mémoire de l'agent chef est sur Neon et
   sauvegardée chaque nuit ; les bases SQLite locales ne le sont pas encore.
