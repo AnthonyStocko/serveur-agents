@@ -1,0 +1,106 @@
+# Agents personnels sur le serveur P2 (WSL2 + Docker).
+# Les sources sont clonées dans src/ par installer.sh ; les secrets sont dans env/ (jamais commités) ;
+# les données persistantes dans donnees/. Les ports ne sont ouverts que sur 127.0.0.1 : l'accès
+# depuis le téléphone ou un autre PC passe par Tailscale (tailscale-serve.sh, en HTTPS).
+#
+# La variable RENDER n'est jamais définie ici : les agents se comportent comme en local, mais
+# APP_PASSWORD reste obligatoire (installer.sh refuse de démarrer sans lui), ce qui active la connexion.
+
+x-commun: &commun
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  agent-manager:
+    <<: *commun
+    build: ./src/agent-manager
+    env_file: env/agent-manager.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8770"
+      DATA_DIR: /data
+      EMPLOI_URL: http://agent-emploi:8765
+      PERSO_URL: http://agent-perso:8000
+      TZ: Europe/Paris
+    volumes:
+      - ./donnees/agent-manager:/data
+    ports:
+      - "127.0.0.1:8770:8770"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8770/healthz', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      retries: 3
+
+  agent-emploi:
+    <<: *commun
+    build: ./src/agent-emploi
+    env_file: env/agent-emploi.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8765"
+      DATA_DIR: /data
+      HUB_URL: http://agent-manager:8770
+      TZ: Europe/Paris
+    volumes:
+      - ./donnees/agent-emploi:/data
+    ports:
+      - "127.0.0.1:8765:8765"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      retries: 3
+
+  agent-perso:
+    <<: *commun
+    build: ./src/agent-perso
+    env_file: env/agent-perso.env
+    environment:
+      PORT: "8000"
+      DATA_DIR: /data
+      # Uvicorn fait confiance aux en-têtes X-Forwarded-* de Tailscale (https dans les liens de
+      # connexion Google/Microsoft). Sans risque : le port n'écoute que sur 127.0.0.1.
+      FORWARDED_ALLOW_IPS: "*"
+      HUB_URL: http://agent-manager:8770
+      TZ: Europe/Paris
+    volumes:
+      - ./donnees/agent-perso:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      retries: 3
+
+  # Agent devops en serveur autonome (lecture seule, GET, protégé par HUB_TOKEN). L'agent chef continue
+  # d'utiliser sa bibliothèque pour les deux écritures autorisées, avec confirmation.
+  agent-devops:
+    <<: *commun
+    build: ./src/agent-devops-perso
+    env_file: env/agent-devops.env
+    environment:
+      PORT: "8796"
+    ports:
+      - "127.0.0.1:8796:8796"
+
+  # Remplace les workflows GitHub Actions qui réveillaient les agents sur Render (cron/crontab).
+  cron:
+    <<: *commun
+    image: alpine:3.20
+    env_file: env/cron.env
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      - ./cron/crontab:/etc/crontabs/root:ro
+      - ./cron/appeler.sh:/usr/local/bin/appeler:ro
+    # crond ne transmet pas toujours l'environnement : les secrets sont recopiés dans un fichier privé
+    # du conteneur, lu par appeler.sh.
+    command: ["sh", "-c", "apk add --no-cache curl tzdata >/dev/null && (umask 077; printenv | grep '^CRON_SECRET_' > /root/.cron-env) && exec crond -f -l 6"]
+    depends_on:
+      - agent-manager
+      - agent-perso

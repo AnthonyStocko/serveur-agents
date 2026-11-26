@@ -1,0 +1,7 @@
+# Secrets et données : uniquement sur le serveur
+env/
+donnees/
+src/
+*.log
+.env
+__pycache__/

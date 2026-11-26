@@ -1,0 +1,12 @@
+# Heure de Paris (TZ=Europe/Paris dans le conteneur). Chaque agent ne lance son point du matin
+# qu'une fois par jour : un second appel ne fait rien.
+# min heure jour mois jour-semaine  commande
+
+# Agent perso : traitement du matin (mails, replanification, planning du jour), tous les jours
+15 7 * * *        appeler http://agent-perso:8000/cron/matin CRON_SECRET_PERSO
+
+# Agent chef : point du matin, en semaine
+40 7 * * 1-5      appeler http://agent-manager:8770/cron/matin CRON_SECRET_MANAGER
+
+# Agent chef : surveillance des workflows GitHub, toutes les deux heures de 8 h à 22 h
+17 8-22/2 * * *   appeler http://agent-manager:8770/cron/actions CRON_SECRET_MANAGER
