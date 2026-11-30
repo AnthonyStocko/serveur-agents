@@ -24,6 +24,7 @@ services:
       DATA_DIR: /data
       EMPLOI_URL: http://agent-emploi:8765
       PERSO_URL: http://agent-perso:8000
+      FAMILLE_URL: http://agent-famille:8790
       TZ: Europe/Paris
     volumes:
       - ./donnees/agent-manager:/data
@@ -81,6 +82,26 @@ services:
       timeout: 6s
       retries: 3
 
+  # Agent famille : topo du mardi soir des inscriptions des enfants (Mon Espace Famille, lecture seule).
+  # La connexion à Mon Espace Famille est saisie dans l'agent chef et déposée dans donnees/agent-famille.
+  agent-famille:
+    <<: *commun
+    build: ./src/agent-famille
+    env_file: env/agent-famille.env
+    environment:
+      PORT: "8790"
+      DATA_DIR: /data
+      TZ: Europe/Paris
+    volumes:
+      - ./donnees/agent-famille:/data
+    ports:
+      - "127.0.0.1:8790:8790"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/healthz', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      retries: 3
+
   # Agent devops en serveur autonome (lecture seule, GET, protégé par HUB_TOKEN). L'agent chef utilise sa
   # bibliothèque pour les deux écritures autorisées, avec confirmation. Aucun accès à Docker.
   agent-devops:
@@ -110,3 +131,4 @@ services:
     depends_on:
       - agent-manager
       - agent-perso
+      - agent-famille

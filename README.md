@@ -8,6 +8,7 @@ Docker), à la place de Render.
 | Agent perso | `agent-perso` (privé) | 8000 | `https://serveur-agents.<réseau>.ts.net` |
 | Agent chef | `agent-manager` | 8770 | `https://serveur-agents.<réseau>.ts.net:8443` |
 | Agent emploi | `agent-emploi` | 8765 | `https://serveur-agents.<réseau>.ts.net:9443` |
+| Agent famille | `agent-famille` (privé) | 8790 | `https://serveur-agents.<réseau>.ts.net:10443` |
 | Agent devops (GET seul) | `agent-devops-perso` | 8796 | réseau interne seulement |
 | Tâches planifiées | ce dépôt (`cron/`) | — | — |
 

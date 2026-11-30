@@ -19,7 +19,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER = os.path.join(ICI, "donnees", "etat")
 SUIVI = os.path.join(DOSSIER, "suivi.json")
 PUBLIE = os.path.join(DOSSIER, "deploiements.json")
-SERVICES = ("agent-manager", "agent-emploi", "agent-perso", "agent-devops")
+SERVICES = ("agent-manager", "agent-emploi", "agent-perso", "agent-famille", "agent-devops")
 STATUTS = ("en_cours", "reussi", "echec")
 ERREUR_MAX = 300
 

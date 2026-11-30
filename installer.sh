@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DEPOTS="agent-manager agent-emploi agent-perso agent-devops-perso"
+DEPOTS="agent-manager agent-emploi agent-perso agent-famille agent-devops-perso"
 
 echo "== Sources des agents (src/)"
 mkdir -p src
@@ -22,7 +22,7 @@ echo "== Dossiers de données (donnees/)"
 if [ -d donnees ] && [ -n "$(find donnees ! -uid 1000 -print -quit 2>/dev/null)" ]; then
   sudo chown -R 1000:1000 donnees
 fi
-mkdir -p donnees/agent-manager donnees/agent-emploi donnees/agent-perso donnees/etat \
+mkdir -p donnees/agent-manager donnees/agent-emploi donnees/agent-perso donnees/agent-famille donnees/etat \
          donnees/demandes/entrantes donnees/demandes/traitees
 if [ "$(id -u)" != "1000" ]; then
   sudo chown -R 1000:1000 donnees
@@ -30,13 +30,13 @@ fi
 
 echo "== Secrets (env/)"
 manque=0
-for f in agent-manager agent-emploi agent-perso agent-devops cron; do
+for f in agent-manager agent-emploi agent-perso agent-famille agent-devops cron; do
   if [ ! -s "env/$f.env" ]; then
     echo "  ! env/$f.env manquant"
     manque=1
   fi
 done
-for f in agent-manager agent-emploi agent-perso; do
+for f in agent-manager agent-emploi agent-perso agent-famille; do
   if [ -s "env/$f.env" ] && ! grep -q "^APP_PASSWORD=..*" "env/$f.env"; then
     echo "  ! APP_PASSWORD manquant dans env/$f.env : obligatoire, sinon l'agent serait ouvert à tous"
     manque=1
@@ -56,7 +56,7 @@ docker compose ps
 
 echo "== État des déploiements (lu par l'agent devops)"
 for paire in agent-manager:agent-manager agent-emploi:agent-emploi agent-perso:agent-perso \
-             agent-devops-perso:agent-devops; do
+             agent-famille:agent-famille agent-devops-perso:agent-devops; do
   python3 etat.py tentative "${paire##*:}" "$(git -C "src/${paire%%:*}" rev-parse HEAD)" reussi
 done
 python3 etat.py ecrire

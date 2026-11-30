@@ -12,7 +12,7 @@ main() {
 
   horodatage() { date '+%F %T'; }
   # Créés ici, avant tout docker compose : sinon Docker les créerait au nom de root
-  mkdir -p donnees/etat donnees/demandes/entrantes donnees/demandes/traitees
+  mkdir -p donnees/etat donnees/demandes/entrantes donnees/demandes/traitees donnees/agent-famille
 
   # Ce dépôt lui-même (docker-compose.yml, crontab…)
   avant=$(git rev-parse HEAD)
@@ -35,7 +35,7 @@ main() {
   }
 
   for paire in agent-manager:agent-manager agent-emploi:agent-emploi agent-perso:agent-perso \
-               agent-devops-perso:agent-devops; do
+               agent-famille:agent-famille agent-devops-perso:agent-devops; do
     depot=${paire%%:*}; service=${paire##*:}
     avant=$(git -C "src/$depot" rev-parse HEAD)
     if ! git -C "src/$depot" pull --ff-only -q; then

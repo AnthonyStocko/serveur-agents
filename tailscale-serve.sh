@@ -10,4 +10,5 @@ set -euo pipefail
 sudo tailscale serve --bg --https=443  http://127.0.0.1:8000
 sudo tailscale serve --bg --https=8443 http://127.0.0.1:8770
 sudo tailscale serve --bg --https=9443 http://127.0.0.1:8765
+sudo tailscale serve --bg --https=10443 http://127.0.0.1:8790
 tailscale serve status
