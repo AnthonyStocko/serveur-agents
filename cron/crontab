@@ -2,8 +2,9 @@
 # qu'une fois par jour : un second appel ne fait rien.
 # min heure jour mois jour-semaine  commande
 
-# Agent perso : traitement du matin (mails, replanification, planning du jour), tous les jours
-15 7 * * *        appeler http://agent-perso:8000/cron/matin CRON_SECRET_PERSO
+# Agent perso : traitement du matin (mails, replanification, planning du jour), tous les jours à 6 h 30
+# (nécessite CRON_HOUR=6 dans env/agent-perso.env : sinon l'agent ne lance rien avant 7 h)
+30 6 * * *        appeler http://agent-perso:8000/cron/matin CRON_SECRET_PERSO
 
 # Agent chef : point du matin, en semaine
 40 7 * * 1-5      appeler http://agent-manager:8770/cron/matin CRON_SECRET_MANAGER

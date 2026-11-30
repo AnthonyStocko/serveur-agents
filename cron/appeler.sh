@@ -12,7 +12,7 @@ for tentative in 1 2 3; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 20 --max-time 120 -X POST \
          -H "Authorization: Bearer $secret" "$url" || true)
   echo "$(date '+%F %T') $url : tentative $tentative, HTTP $code"
-  [ "$code" = "200" ] && exit 0
+  case "$code" in 200|202) exit 0 ;; esac
   sleep 60
 done
 exit 1
