@@ -11,4 +11,6 @@ sudo tailscale serve --bg --https=443  http://127.0.0.1:8000
 sudo tailscale serve --bg --https=8443 http://127.0.0.1:8770
 sudo tailscale serve --bg --https=9443 http://127.0.0.1:8765
 sudo tailscale serve --bg --https=10443 http://127.0.0.1:8790
+# API en lecture de l'agent devops (jeton exigé), pour l'agent développeur pendant une demande
+sudo tailscale serve --bg --https=11443 http://127.0.0.1:8796
 tailscale serve status

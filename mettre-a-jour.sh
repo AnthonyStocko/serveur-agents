@@ -57,6 +57,7 @@ main() {
   fi
 
   python3 etat.py ecrire
+  python3 etat.py journaux   # lignes utiles et masquées des journaux, lues par l'agent devops
 }
 main "$@"
 exit
