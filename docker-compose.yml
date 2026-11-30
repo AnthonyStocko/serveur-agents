@@ -91,6 +91,7 @@ services:
     environment:
       PORT: "8790"
       DATA_DIR: /data
+      HUB_URL: http://agent-manager:8770   # notifications du topo, envoyées par l agent chef
       TZ: Europe/Paris
     volumes:
       - ./donnees/agent-famille:/data
