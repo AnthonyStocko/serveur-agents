@@ -3,7 +3,7 @@
 # min heure jour mois jour-semaine  commande
 
 # Agent perso : traitement du matin (mails, replanification, planning du jour), tous les jours à 6 h 30
-# (nécessite CRON_HOUR=6 dans env/agent-perso.env : sinon l'agent ne lance rien avant 7 h)
+# (nécessite CRON_HOUR=6 dans la configuration de l'agent perso : sinon il ne lance rien avant 7 h)
 30 6 * * *        appeler http://agent-perso:8000/cron/matin CRON_SECRET_PERSO
 
 # Agent famille : topo des inscriptions des enfants pour la semaine suivante, le mardi à 19 h
