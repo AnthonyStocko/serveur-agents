@@ -17,8 +17,11 @@ main() {
   # Ce dépôt lui-même (docker-compose.yml, crontab…)
   avant=$(git rev-parse HEAD)
   git pull --ff-only -q || echo "$(horodatage) serveur-agents : git pull impossible"
-  infra_change=0
+  infra_change=0 cron_change=0
   [ "$(git rev-parse HEAD)" != "$avant" ] && infra_change=1
+  # cron/crontab est monté seul dans le conteneur cron : git pull le remplace par un nouveau fichier, que le
+  # conteneur ne voit qu'après un redémarrage
+  [ "$infra_change" = 1 ] && ! git diff --quiet "$avant" HEAD -- cron/ && cron_change=1
 
   mettre_a_jour() {   # mettre_a_jour <service> <commit> : construit puis remplace le conteneur
     local service=$1 commit=$2 sortie
@@ -52,6 +55,10 @@ main() {
   if [ "$infra_change" = 1 ]; then
     echo "$(horodatage) serveur-agents modifié : docker compose up -d"
     docker compose up -d --remove-orphans
+    if [ "$cron_change" = 1 ]; then
+      echo "$(horodatage) cron/ modifié : redémarrage du conteneur cron"
+      docker compose restart cron
+    fi
     # Les crontabs du serveur peuvent avoir changé
     ./installer-crontab.sh
   fi

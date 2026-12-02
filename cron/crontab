@@ -2,16 +2,14 @@
 # qu'une fois par jour : un second appel ne fait rien.
 # min heure jour mois jour-semaine  commande
 
-# Agent perso : traitement du matin (mails, replanification, planning du jour), tous les jours à 6 h 30
-# (nécessite CRON_HOUR=6 dans la configuration de l'agent perso : sinon il ne lance rien avant 7 h)
-30 6 * * *        appeler http://agent-perso:8000/cron/matin CRON_SECRET_PERSO
-
 # Agent famille : topo des inscriptions des enfants pour la semaine suivante, le mardi à 19 h
 # (FAMILLE_HOUR, 19 par défaut : l'agent ne lance rien avant, ni deux fois le même jour)
 0 19 * * 2        appeler http://agent-famille:8790/cron/famille CRON_SECRET_FAMILLE
 
-# Agent chef : point du matin, en semaine
-40 7 * * 1-5      appeler http://agent-manager:8770/cron/matin CRON_SECRET_MANAGER
+# Agent chef : point du matin, tous les jours à 6 h 30. Il lance lui-même le traitement des mails de l'agent perso
+# (POST /agent/matin) et lit les inscriptions du jour de l'agent famille, puis affiche le tout dans son tableau de bord.
+# (Plus d'appel direct à l'agent perso : son traitement fait partie de ce point du matin.)
+30 6 * * *        appeler http://agent-manager:8770/cron/matin CRON_SECRET_MANAGER
 
 # Agent chef : surveillance des workflows GitHub, toutes les deux heures de 8 h à 22 h
 17 8-22/2 * * *   appeler http://agent-manager:8770/cron/actions CRON_SECRET_MANAGER
