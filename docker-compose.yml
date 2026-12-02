@@ -25,6 +25,7 @@ services:
       EMPLOI_URL: http://agent-emploi:8765
       PERSO_URL: http://agent-perso:8000
       FAMILLE_URL: http://agent-famille:8790
+      DEVOPS_URL: http://agent-devops:8796
       TZ: Europe/Paris
     volumes:
       - ./donnees/agent-manager:/data
