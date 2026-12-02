@@ -40,24 +40,31 @@ Restent hors de ce serveur : **agent-dev** (GitHub Actions), **l'agent Instagram
 
 ## Installation (une fois)
 
-Dans Ubuntu sur P2 :
+Dans Ubuntu sur le serveur (Docker et Tailscale installés) :
 
 ```bash
 sudo apt install -y gh
-gh auth login            # GitHub.com > HTTPS > navigateur ; nécessaire pour agent-perso (privé)
+gh auth login            # GitHub.com > HTTPS > navigateur ; nécessaire pour les dépôts privés
 gh auth setup-git
 gh repo clone AnthonyStocko/serveur-agents ~/agents
 cd ~/agents
-
-# Recopie les variables des services Render dans env/ (lecture seule sur Render)
-RENDER_API_KEY=rnd_xxx python3 recuperer-variables-render.py
-
-./installer.sh           # clone les agents, construit les images, démarre tout, active la mise à jour
+./installer.sh           # crée la clé du coffre et les jetons, construit et démarre tout
 ./tailscale-serve.sh     # HTTPS sur le réseau Tailscale
 ```
 
+Rien à préparer à la main : `installer.sh` crée `env/agent-manager.env` (clé du coffre `CONFIG_MASTER_KEY`), le
+jeton `AGENT_TOKEN` de chaque agent et les secrets internes (`HUB_TOKEN`, `CRON_SECRET`). Ensuite :
+
+1. **Recopie `CONFIG_MASTER_KEY`** dans ton gestionnaire de mots de passe : sans elle, la configuration ne se
+   déchiffre plus.
+2. **Ouvre l'agent chef** : à la première visite, il demande un **code d'installation**
+   (`docker compose logs agent-manager | grep "code d'installation"`) et ton mot de passe (au choix, le même pour
+   les agents perso, emploi et famille).
+3. **Remplis la carte « Configuration »** du tableau de bord : jetons Claude Code, clé Gemini, messagerie…
+   Chaque agent redémarre seul quand sa configuration change.
+
 Pour `tailscale-serve.sh`, active d'abord dans la console Tailscale, onglet **DNS** : MagicDNS et
-**HTTPS Certificates**.
+**HTTPS Certificates**. Avec des copies des dépôts sous un autre compte GitHub : `DEPOTS_DE=<compte> ./installer.sh`.
 
 ## Bascule depuis Render
 
