@@ -19,7 +19,12 @@ Restent hors de ce serveur : **agent-dev** (GitHub Actions), **l'agent Instagram
 ## Principes
 
 - **Aucun code d'agent ici** : chaque agent est construit depuis son propre dépôt, cloné dans `src/`.
-- **Secrets** dans `env/*.env` sur le serveur uniquement (droits 600, jamais commités).
+- **Configuration chez l'agent chef** (décidé le 2 décembre 2026) : la configuration de chaque agent est gardée
+  **chiffrée** par l'agent chef et se saisit dans son tableau de bord (carte « Configuration »). Chaque agent la
+  lit à son démarrage avec son propre jeton. `env/*.env` ne garde que le câblage : `CONFIG_MASTER_KEY` et
+  `DATABASE_URL` pour l'agent chef, `AGENT_TOKEN` pour les autres. Agents déjà passés : agent chef, agent perso.
+  Les autres gardent leur `.env` complet en attendant (voir « Configuration » plus bas).
+- **Secrets restants** dans `env/*.env` sur le serveur uniquement (droits 600, jamais commités).
 - **Données** dans `donnees/` (bases SQLite, `token.json`…) : elles survivent aux mises à jour.
 - **Pas d'ouverture sur Internet** : les ports écoutent sur `127.0.0.1`, l'accès distant passe par
   Tailscale. `APP_PASSWORD` reste obligatoire pour chaque agent (`installer.sh` le vérifie).
@@ -82,6 +87,24 @@ jamais un secret ni une variable réservée, valeur d'une ligne), écrit la vari
 redémarre ce seul agent et range la demande dans `donnees/demandes/traitees/` avec son résultat (sans la
 valeur). Journal : `demandes.log`.
 
+## Configuration (coffre de l'agent chef)
+
+Une fois, pour l'agent chef :
+
+```bash
+docker compose run --rm --no-deps agent-manager python configuration.py cle   # → ajoute CONFIG_MASTER_KEY=… à env/agent-manager.env
+docker compose up -d agent-manager
+./migrer-configuration.sh agent-manager   # importe son .env dans le coffre et ne garde que le câblage
+./migrer-configuration.sh agent-perso     # idem, et crée le jeton AGENT_TOKEN de l'agent perso
+```
+
+**Garde une copie de `CONFIG_MASTER_KEY` hors du serveur** (gestionnaire de mots de passe) : sans elle, la
+configuration ne se déchiffre plus. Les anciens fichiers sont rangés dans `env/avant-coffre/` : supprime-le une
+fois les agents vérifiés.
+
+Ensuite, toute modification se fait dans le tableau de bord de l'agent chef, carte « Configuration » :
+l'agent concerné redémarre seul avec sa nouvelle configuration.
+
 ## Au quotidien
 
 ```bash
@@ -95,7 +118,8 @@ cat donnees/etat/deploiements.json   # état vu par l'agent devops
 docker compose logs cron             # tâches planifiées
 ```
 
-Modifier un secret : éditer `env/<agent>.env`, puis `docker compose up -d <service>`.
+Modifier un réglage : tableau de bord de l'agent chef, carte « Configuration » (agents déjà passés au coffre) ;
+sinon éditer `env/<agent>.env`, puis `docker compose up -d <service>`.
 
 ## Reste à faire
 

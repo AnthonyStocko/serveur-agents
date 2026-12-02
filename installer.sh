@@ -37,6 +37,11 @@ for f in agent-manager agent-emploi agent-perso agent-famille agent-devops cron;
   fi
 done
 for f in agent-manager agent-emploi agent-perso agent-famille; do
+  # Agent passé à la configuration de l'agent chef : APP_PASSWORD est dans le coffre (carte « Configuration »),
+  # son fichier ne garde que le câblage (CONFIG_MASTER_KEY pour l'agent chef, AGENT_TOKEN pour les autres).
+  if grep -qE "^(AGENT_TOKEN|CONFIG_MASTER_KEY)=..*" "env/$f.env" 2>/dev/null; then
+    continue
+  fi
   if [ -s "env/$f.env" ] && ! grep -q "^APP_PASSWORD=..*" "env/$f.env"; then
     echo "  ! APP_PASSWORD manquant dans env/$f.env : obligatoire, sinon l'agent serait ouvert à tous"
     manque=1
