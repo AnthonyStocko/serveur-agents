@@ -16,7 +16,10 @@ x-commun: &commun
 services:
   agent-manager:
     <<: *commun
-    build: ./src/agent-manager
+    build:
+      context: ./src/agent-manager
+      # Dépendances en git+https vers des dépôts privés (agent-devops-perso, agent-comptable) : voir secrets
+      secrets: [github_token]
     env_file: env/agent-manager.env
     environment:
       HOST: 0.0.0.0
@@ -137,3 +140,10 @@ services:
       - agent-manager
       - agent-perso
       - agent-famille
+
+# Jeton GitHub lu par la construction de l'agent chef (RUN --mount=type=secret dans son Dockerfile), jamais
+# écrit dans l'image. mettre-a-jour.sh le prend dans `gh auth token` ; absent, le secret est vide et seuls des
+# dépôts publics s'installent (docker compose up sans reconstruction n'en a pas besoin).
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN
