@@ -58,6 +58,9 @@ for f in agent-emploi agent-perso agent-famille agent-devops cron; do
   fi
 done
 chmod 600 env/*.env
+# Jeton GitHub pour les dépendances privées de l'agent chef (secret de construction github_token)
+GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+export GITHUB_TOKEN
 if [ -n "$manquants" ]; then
   if ! grep -qE "^CONFIG_MASTER_KEY=..+" env/agent-manager.env; then
     echo "  ! env/agent-manager.env n'a pas de CONFIG_MASTER_KEY : impossible de créer les jetons de :$manquants"

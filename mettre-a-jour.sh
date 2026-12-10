@@ -26,7 +26,8 @@ main() {
   mettre_a_jour() {   # mettre_a_jour <service> <commit> : construit puis remplace le conteneur
     local service=$1 commit=$2 sortie
     python3 etat.py tentative "$service" "$commit" en_cours
-    if sortie=$(docker compose build "$service" 2>&1) && sortie=$(docker compose up -d --no-deps "$service" 2>&1); then
+    # Jeton de gh (déjà utilisé par git pull) pour les dépendances privées : seulement le temps de la construction
+    if sortie=$(GITHUB_TOKEN=$(gh auth token 2>/dev/null) docker compose build "$service" 2>&1) && sortie=$(docker compose up -d --no-deps "$service" 2>&1); then
       python3 etat.py tentative "$service" "$commit" reussi
       echo "$(horodatage) $service : ${commit:0:7} en service"
     else
@@ -54,7 +55,7 @@ main() {
 
   if [ "$infra_change" = 1 ]; then
     echo "$(horodatage) serveur-agents modifié : docker compose up -d"
-    docker compose up -d --remove-orphans
+    GITHUB_TOKEN=$(gh auth token 2>/dev/null) docker compose up -d --remove-orphans
     if [ "$cron_change" = 1 ]; then
       echo "$(horodatage) cron/ modifié : redémarrage du conteneur cron"
       docker compose restart cron
