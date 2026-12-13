@@ -130,12 +130,14 @@ services:
       TZ: Europe/Paris
       HUB_URL: http://agent-manager:8770   # secrets des réveils, lus chez l'agent chef à chaque tâche (AGENT_TOKEN)
     volumes:
-      - ./cron/crontab:/etc/crontabs/root:ro
+      # Monté à part puis recopié au démarrage : crond (BusyBox) ignore sans rien dire une crontab qui
+      # n'appartient pas à root, or le fichier du dépôt appartient à u2.
+      - ./cron/crontab:/cron/crontab:ro
       - ./cron/appeler.sh:/usr/local/bin/appeler:ro
     # crond ne transmet pas toujours l'environnement : les secrets sont recopiés dans un fichier privé
     # du conteneur, lu par appeler.sh.
     # Avec AGENT_TOKEN, les secrets ne sont plus dans env/cron.env : appeler.sh les demande à l'agent chef.
-    command: ["sh", "-c", "apk add --no-cache curl jq tzdata >/dev/null && (umask 077; printenv | grep -E '^(CRON_SECRET_|AGENT_TOKEN=|HUB_URL=)' > /root/.cron-env) && exec crond -f -l 6"]
+    command: ["sh", "-c", "apk add --no-cache curl jq tzdata >/dev/null && install -o root -g root -m 600 /cron/crontab /etc/crontabs/root && (umask 077; printenv | grep -E '^(CRON_SECRET_|AGENT_TOKEN=|HUB_URL=)' > /root/.cron-env) && exec crond -f -l 6"]
     depends_on:
       - agent-manager
       - agent-perso
